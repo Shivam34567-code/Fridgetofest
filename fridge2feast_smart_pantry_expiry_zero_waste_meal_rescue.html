@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fridge2Feast — Smart Pantry Expiry & Zero-Waste Meal Rescue</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFCF9',
+              100: '#F7F4EC',
+              200: '#EDE7D9',
+            },
+            forest: {
+              700: '#1B4332',
+              800: '#143326',
+              900: '#0D231A',
+            },
+            terracotta: {
+              500: '#D95D39',
+              600: '#C24A27',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #FDFCF9;
+      color: #1C2520;
+    }
+    .font-editorial {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .pulse-critical {
+      animation: subtlePulse 1.8s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(27, 67, 50, 0.22);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(27, 67, 50, 0.4);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-800/15 selection:text-emerald-950">
+
+  <!-- Non-blocking Toast Banner Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Top Editorial Header -->
+  <header class="sticky top-0 z-30 bg-[#FDFCF9]/90 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-forest-700 text-cream-50 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-editorial text-lg sm:text-xl font-bold tracking-tight text-forest-900">Fridge2Feast</span>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-900/10 text-forest-700">
+              Zero-Waste Kitchen
+            </span>
+          </div>
+          <p class="text-xs text-stone-500 hidden md:block">Rescue silent expiry items before they spoil · Cook smarter with what you already own</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Currency Toggle & Presets -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Currency Switcher (INR / USD) -->
+        <div class="inline-flex items-center bg-cream-100 p-1 rounded-xl border border-stone-200/80" role="group" aria-label="Currency toggle">
+          <button id="currInrBtn" onclick="setCurrency('INR')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-forest-700 text-white shadow-sm">
+            ₹ INR
+          </button>
+          <button id="currUsdBtn" onclick="setCurrency('USD')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-stone-600 hover:text-stone-900">
+            $ USD
+          </button>
+        </div>
+
+        <!-- Preset Loaders -->
+        <div class="hidden sm:flex items-center gap-1.5">
+          <button onclick="loadPreset('hostel')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 hover:bg-cream-200 text-forest-800 border border-stone-200/80 transition-colors">
+            Student Hostel Fridge
+          </button>
+          <button onclick="loadPreset('family')"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 hover:bg-cream-200 text-forest-800 border border-stone-200/80 transition-colors">
+            Family Kitchen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Preset Bar -->
+    <div class="sm:hidden px-4 pb-2.5 flex items-center gap-2 overflow-x-auto">
+      <span class="text-[11px] font-semibold text-stone-500 shrink-0">Presets:</span>
+      <button onclick="loadPreset('hostel')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream-100 text-forest-800 border border-stone-200 shrink-0">
+        Student Hostel Fridge
+      </button>
+      <button onclick="loadPreset('family')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream-100 text-forest-800 border border-stone-200 shrink-0">
+        Family Kitchen
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 flex flex-col gap-6 sm:gap-8">
+
+    <!-- 1. IMPACT & FRESHNESS KPI DASHBOARD -->
+    <section aria-label="Impact Dashboard" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+      <!-- KPI 1: Total Items Tracked -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Items Tracked</span>
+          <span class="w-8 h-8 rounded-xl bg-emerald-900/8 text-forest-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpiTotalItems" class="font-editorial text-2xl sm:text-3xl font-bold text-stone-900">0</span>
+          <span class="text-xs text-stone-500">in pantry & fridge</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Expiring Soon (<= 3 days) -->
+      <div class="bg-white rounded-2xl border border-terracotta-500/30 p-4 sm:p-5 shadow-xs flex flex-col justify-between relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-terracotta-600">Expiring ≤ 3 Days</span>
+          <span class="w-8 h-8 rounded-xl bg-terracotta-500/12 text-terracotta-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpiExpiringSoon" class="font-editorial text-2xl sm:text-3xl font-bold text-terracotta-600">0</span>
+          <span id="kpiAtRiskValue" class="text-xs font-medium text-stone-500">at risk</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Money Saved -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Money Saved</span>
+          <span class="w-8 h-8 rounded-xl bg-emerald-900/8 text-forest-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpiSavedMoney" class="font-editorial text-2xl sm:text-3xl font-bold text-forest-700">₹0</span>
+          <span class="text-xs text-stone-500">rescued value</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Food Waste Prevented (kg) -->
+      <div class="bg-forest-800 text-cream-50 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-200/85">Waste Prevented</span>
+          <span class="w-8 h-8 rounded-xl bg-white/10 text-emerald-200 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpiWasteKg" class="font-editorial text-2xl sm:text-3xl font-bold text-white">0.00 kg</span>
+          <span class="text-xs text-emerald-200/80">kept out of landfills</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN 12-COLUMN GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
+
+      <!-- LEFT COLUMN (4 cols): Quick Add Pantry Item + Smart Shopping List -->
+      <div class="lg:col-span-4 flex flex-col gap-6">
+
+        <!-- 2. QUICK ADD PANTRY / FRIDGE ITEM -->
+        <section class="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-editorial text-lg font-bold text-stone-900">Add Fridge / Pantry Item</h2>
+              <p class="text-xs text-stone-500">Log groceries & leftovers in seconds</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cream-100 text-forest-800 border border-stone-200/70">
+              + Track
+            </span>
+          </div>
+
+          <form id="addItemForm" onsubmit="handleAddItem(event)" class="flex flex-col gap-3.5">
+            <!-- Item Name -->
+            <div>
+              <label for="itemNameInput" class="block text-xs font-semibold text-stone-700 mb-1">Ingredient or Dish Name</label>
+              <input id="itemNameInput" type="text" required placeholder="e.g., Fresh Paneer, Spinach, Leftover Dal..."
+                class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-cream-50 border border-stone-200 text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-forest-700/25 focus:border-forest-700 transition-all" />
+            </div>
+
+            <!-- Category -->
+            <div>
+              <label for="itemCategoryInput" class="block text-xs font-semibold text-stone-700 mb-1">Category</label>
+              <select id="itemCategoryInput"
+                class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-cream-50 border border-stone-200 text-stone-900 focus:outline-none focus:ring-2 focus:ring-forest-700/25 focus:border-forest-700 transition-all">
+                <option value="Dairy & Eggs">Dairy & Eggs</option>
+                <option value="Veggies & Fruits">Veggies & Fruits</option>
+                <option value="Leftovers & Cooked">Leftovers & Cooked</option>
+                <option value="Grains & Staples">Grains & Staples</option>
+                <option value="Proteins">Proteins</option>
+              </select>
+            </div>
+
+            <!-- Quantity, Unit & Cost -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label for="itemQtyInput" class="block text-xs font-semibold text-stone-700 mb-1">Qty</label>
+                <input id="itemQtyInput" type="number" step="any" min="0.1" value="250" required
+                  class="w-full px-3 py-2 rounded-xl text-sm bg-cream-50 border border-stone-200 text-stone-900 focus:outline-none focus:ring-2 focus:ring-forest-700/25 focus:border-forest-700" />
+              </div>
+              <div>
+                <label for="itemUnitInput" class="block text-xs font-semibold text-stone-700 mb-1">Unit</label>
+                <select id="itemUnitInput"
+                  class="w-full px-2.5 py-2 rounded-xl text-sm bg-cream-50 border border-stone-200 text-stone-900 focus:outline-none focus:ring-2 focus:ring-forest-700/25 focus:border-forest-700">
+                  <option value="g">g</option>
+                  <option value="kg">kg</option>
+                  <option value="ml">ml</option>
+                  <option value="L">L</option>
+                  <option value="pcs">pcs</option>
+                  <option value="slices">slices</option>
+                  <option value="bowl">bowl</option>
+                </select>
+              </div>
+              <div>
+                <label for="itemCostInput" id="costInputLabel" class="block text-xs font-semibold text-stone-700 mb-1">Cost (₹)</label>
+                <input id="itemCostInput" type="number" step="any" min="1" value="90" required
+                  class="w-full px-3 py-2 rounded-xl text-sm bg-cream-50 border border-stone-200 text-stone-900 focus:outline-none focus:ring-2 focus:ring-forest-700/25 focus:border-forest-700" />
+              </div>
+            </div>
+
+            <!-- Expiry Date + Quick Offset Buttons -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="itemExpiryInput" class="text-xs font-semibold text-stone-700">Expiry / Best-Before Date</label>
+                <span id="expiryPreviewLabel" class="text-[11px] font-semibold text-terracotta-600">Tomorrow</span>
+              </div>
+              <input id="itemExpiryInput" type="date" required
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-cream-50 border border-stone-200 text-stone-900 focus:outline-none focus:ring-2 focus:ring-forest-700/25 focus:border-forest-700" />
+
+              <div class="grid grid-cols-4 gap-1.5 mt-2">
+                <button type="button" onclick="setQuickExpiry(0)" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/70 transition-colors">
+                  Today
+                </button>
+                <button type="button" onclick="setQuickExpiry(1)" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/70 transition-colors">
+                  Tomorrow
+                </button>
+                <button type="button" onclick="setQuickExpiry(3)" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-cream-100 text-stone-700 hover:bg-cream-200 border border-stone-200/70 transition-colors">
+                  In 3 Days
+                </button>
+                <button type="button" onclick="setQuickExpiry(7)" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-50 text-forest-800 hover:bg-emerald-100 border border-emerald-200/70 transition-colors">
+                  In 7 Days
+                </button>
+              </div>
+            </div>
+
+            <button type="submit"
+              class="mt-1 w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-forest-700 hover:bg-forest-800 active:scale-[0.99] shadow-sm transition-all flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              Add to Expiry Radar
+            </button>
+          </form>
+        </section>
+
+        <!-- 5. SMART SHOPPING LIST & IMPULSE-BUY BLOCKER -->
+        <section class="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-editorial text-lg font-bold text-stone-900">Smart Shopping List</h2>
+              <p class="text-xs text-stone-500">Auto-warns if you already have it in stock</p>
+            </div>
+            <span id="shoppingCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cream-100 text-forest-800 border border-stone-200">
+              0
+            </span>
+          </div>
+
+          <form onsubmit="handleAddShoppingItem(event)" class="flex gap-2 mb-3">
+            <input id="shoppingInput" type="text" oninput="checkDuplicateWhileTyping()" placeholder="Add item to buy (e.g., Milk, Paneer)..."
+              class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-cream-50 border border-stone-200 text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-forest-700/25 focus:border-forest-700" />
+            <button type="submit"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-forest-700 text-white hover:bg-forest-800 transition-colors shrink-0">
+              Add
+            </button>
+          </form>
+
+          <!-- Live Impulse-Buy Duplicate Warning Banner -->
+          <div id="duplicateWarningBox" class="hidden mb-3 p-3 rounded-xl bg-amber-50 border border-amber-300/80 text-amber-950 text-xs flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-terracotta-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+            <div id="duplicateWarningText" class="leading-relaxed"></div>
+          </div>
+
+          <ul id="shoppingListContainer" class="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1">
+            <!-- Shopping items rendered here -->
+          </ul>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN (8 cols): Smart Expiry Radar + Zero-Waste Rescue Meal Generator -->
+      <div class="lg:col-span-8 flex flex-col gap-6">
+
+        <!-- 3. SMART EXPIRY RADAR (VISUAL INVENTORY) -->
+        <section class="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-editorial text-xl font-bold text-stone-900">Smart Expiry Radar</h2>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-terracotta-500/12 text-terracotta-600">
+                  Sorted by Urgency
+                </span>
+              </div>
+              <p class="text-xs text-stone-500 mt-0.5">Red items expire within 24h · Amber items expire in 2–3 days</p>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative w-full sm:w-56">
+              <input id="inventorySearchInput" type="text" oninput="renderInventory()" placeholder="Search fridge or pantry..."
+                class="w-full pl-8 pr-3 py-2 rounded-xl text-xs bg-cream-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-forest-700/25 focus:border-forest-700" />
+              <svg class="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4 border-b border-stone-100">
+            <button onclick="setInventoryFilter('all')" id="filterAllBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-forest-700 text-white shrink-0 transition-colors">
+              All Items
+            </button>
+            <button onclick="setInventoryFilter('urgent')" id="filterUrgentBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 text-terracotta-600 hover:bg-cream-200 shrink-0 transition-colors">
+              Expiring ≤ 3d
+            </button>
+            <button onclick="setInventoryFilter('Dairy & Eggs')" id="filterDairyBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 text-stone-700 hover:bg-cream-200 shrink-0 transition-colors">
+              Dairy & Eggs
+            </button>
+            <button onclick="setInventoryFilter('Veggies & Fruits')" id="filterVeggiesBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 text-stone-700 hover:bg-cream-200 shrink-0 transition-colors">
+              Veggies & Fruits
+            </button>
+            <button onclick="setInventoryFilter('Leftovers & Cooked')" id="filterLeftoversBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 text-stone-700 hover:bg-cream-200 shrink-0 transition-colors">
+              Leftovers
+            </button>
+            <button onclick="setInventoryFilter('Grains & Staples')" id="filterGrainsBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 text-stone-700 hover:bg-cream-200 shrink-0 transition-colors">
+              Grains & Staples
+            </button>
+            <button onclick="setInventoryFilter('Proteins')" id="filterProteinsBtn"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 text-stone-700 hover:bg-cream-200 shrink-0 transition-colors">
+              Proteins
+            </button>
+          </div>
+
+          <!-- Inventory Cards Grid -->
+          <div id="inventoryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+        <!-- 4. ZERO-WASTE RESCUE RECIPE & MEAL GENERATOR -->
+        <section class="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-editorial text-xl font-bold text-stone-900">Zero-Waste Meal Rescue</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-900/10 text-forest-700">
+                  Prioritizes ≤ 3d Items
+                </span>
+              </div>
+              <p class="text-xs text-stone-500 mt-0.5">Instant recipes matched to your expiring stock—or invent one with AI Chef</p>
+            </div>
+
+            <button id="aiChefBtn" onclick="generateAiChefRecipe()"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-forest-700 to-emerald-700 hover:from-forest-800 hover:to-emerald-800 shadow-sm transition-all inline-flex items-center justify-center gap-2 shrink-0">
+              <svg id="aiChefIcon" class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <svg id="aiChefSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span id="aiChefBtnText">AI Chef Rescue</span>
+            </button>
+          </div>
+
+          <!-- Custom AI Chef Recipe Spotlight (Appears when generated) -->
+          <div id="aiCustomRecipeContainer" class="hidden mb-5"></div>
+
+          <!-- Matched Recipes Grid -->
+          <div id="recipesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Recipe Detail & Cook Modal -->
+  <div id="recipeModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-stone-200 max-w-xl w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span id="modalRescueBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-900/10 text-forest-700">
+              Rescues 3 Items
+            </span>
+            <span id="modalPrepBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cream-100 text-stone-700">
+              15 mins
+            </span>
+          </div>
+          <h3 id="modalRecipeTitle" class="font-editorial text-xl font-bold text-stone-900">Recipe Title</h3>
+        </div>
+        <button onclick="closeRecipeModal()" class="p-2 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p id="modalRecipeDesc" class="text-xs sm:text-sm text-stone-600 leading-relaxed"></p>
+
+      <!-- Matched & Missing Ingredients -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-forest-800">From Your Fridge / Pantry</span>
+          <ul id="modalMatchedList" class="mt-2 flex flex-col gap-1 text-xs text-stone-800"></ul>
+        </div>
+        <div class="p-3.5 rounded-xl bg-cream-100/80 border border-stone-200/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-stone-600">Pantry Staples / Optional</span>
+          <ul id="modalMissingList" class="mt-2 flex flex-col gap-1 text-xs text-stone-700"></ul>
+        </div>
+      </div>
+
+      <!-- Step-by-Step Instructions -->
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">Step-by-Step Cooking Guide</h4>
+        <ol id="modalStepsList" class="flex flex-col gap-2 text-xs sm:text-sm text-stone-700 list-decimal pl-5 leading-relaxed"></ol>
+      </div>
+
+      <div class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-end gap-2.5">
+        <button onclick="closeRecipeModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-stone-600 hover:bg-stone-100 transition-colors">
+          Close
+        </button>
+        <button id="modalCookNowBtn" onclick="cookCurrentModalRecipe()"
+          class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-forest-700 hover:bg-forest-800 shadow-sm transition-all inline-flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+          Cook This & Mark Rescued Items Used
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE, STORAGE KEYS & CURRENCY HELPERS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      inventory: "fridge2feast_inventory_v1",
+      stats: "fridge2feast_stats_v1",
+      shopping: "fridge2feast_shopping_v1",
+      currency: "fridge2feast_currency_v1"
+    };
+
+    const INR_PER_USD = 84; // Conversion factor for display
+
+    let inventory = [];
+    let shoppingList = [];
+    let impactStats = {
+      savedInr: 420,
+      wasteKg: 1.85
+    };
+    let currency = "INR";
+    let currentFilter = "all";
+    let activeModalRecipe = null;
+
+    // Built-in Curated Zero-Waste Recipe Database
+    const BUILTIN_RECIPES = [
+      {
+        id: "rec_palak_paneer_bhurji",
+        title: "15-Min Skillet Palak Paneer Bhurji",
+        prepTime: "15 mins",
+        description: "Crumbled fresh paneer tossed with wilted spinach, juicy tomatoes, and warm cumin—the fastest way to rescue greens and dairy before they spoil.",
+        coreIngredients: ["paneer", "spinach", "tomatoes"],
+        optionalIngredients: ["cumin seeds", "garlic", "turmeric", "garam masala", "ghee or oil"],
+        steps: [
+          "Roughly chop the spinach leaves and dice the ripe tomatoes; crumble the paneer by hand.",
+          "Heat 1 tbsp oil or ghee in a pan, crackle cumin seeds, and sauté tomatoes until soft.",
+          "Fold in the chopped spinach and cook for 2 minutes until wilted.",
+          "Add crumbled paneer, salt, turmeric, and garam masala; toss gently for 3 minutes and serve hot with bread or roti."
+        ]
+      },
+      {
+        id: "rec_curd_rice_tadka",
+        title: "Comforting Tempered Curd Rice (Thayir Sadam)",
+        prepTime: "10 mins",
+        description: "Transforms leftover cooked rice and nearing-expiry yogurt/curd into a creamy, probiotic-rich meal with a crispy mustard & curry-leaf tempering.",
+        coreIngredients: ["leftover rice", "curd", "yogurt", "milk"],
+        optionalIngredients: ["mustard seeds", "ginger", "green chili", "curry leaves", "pomegranate"],
+        steps: [
+          "Mash the leftover cooked rice slightly with a splash of warm milk so it turns soft and cohesive.",
+          "Whisk the curd/yogurt until smooth and fold it into the cooled rice with salt.",
+          "Temper mustard seeds, chopped ginger, and green chili in 1 tsp oil; pour over the curd rice and serve."
+        ]
+      },
+      {
+        id: "rec_banana_bread_toast",
+        title: "Caramelized Banana & Yogurt French Toast",
+        prepTime: "12 mins",
+        description: "Rescues spotted ripe bananas, bread slices, and milk or yogurt into a café-style breakfast skillet in 12 minutes.",
+        coreIngredients: ["bananas", "bread", "milk", "curd", "yogurt", "eggs"],
+        optionalIngredients: ["cinnamon", "honey or sugar", "butter"],
+        steps: [
+          "Mash half a ripe banana into milk (and a whisked egg or spoonful of yogurt) with a pinch of cinnamon.",
+          "Dip bread slices briefly into the batter so they soak up flavor without falling apart.",
+          "Pan-toast in butter until golden brown, then top with sliced remaining bananas and a drizzle of honey."
+        ]
+      },
+      {
+        id: "rec_paneer_tomato_toastie",
+        title: "Masala Paneer & Tomato Grilled Toastie",
+        prepTime: "12 mins",
+        description: "A crispy café-style sandwich packing spiced paneer, tomatoes, and spinach between bread slices.",
+        coreIngredients: ["bread", "paneer", "tomatoes", "spinach"],
+        optionalIngredients: ["butter", "black pepper", "oregano or chaat masala", "cheese"],
+        steps: [
+          "Mix crumbled paneer with diced tomatoes, finely shredded spinach, salt, and pepper.",
+          "Spread the filling generously onto bread slices and top with a second slice.",
+          "Butter the outside and toast on a skillet or sandwich press for 3 minutes per side until crisp."
+        ]
+      },
+      {
+        id: "rec_veggie_fried_rice",
+        title: "Zero-Waste Garlic Veggie Fried Rice",
+        prepTime: "15 mins",
+        description: "Chilled leftover rice is actually the secret to non-sticky fried rice—toss in any wilting veggies, greens, or proteins.",
+        coreIngredients: ["leftover rice", "spinach", "tomatoes", "eggs", "chicken", "paneer"],
+        optionalIngredients: ["soy sauce", "garlic", "black pepper", "spring onion", "sesame oil"],
+        steps: [
+          "Heat oil in a wide wok over high flame and stir-fry chopped garlic and diced vegetables/proteins for 2 minutes.",
+          "Crumble in the cold leftover rice and toss over high heat so every grain separates.",
+          "Splash soy sauce, cracked pepper, and chopped spinach at the end; toss for 60 seconds and serve."
+        ]
+      },
+      {
+        id: "rec_banana_yogurt_smoothie",
+        title: "2-Minute Spotted Banana & Curd Smoothie",
+        prepTime: "3 mins",
+        description: "Overripe brown-spotted bananas are at peak natural sweetness—blend them with chilled curd/yogurt and milk for zero-waste fuel.",
+        coreIngredients: ["bananas", "curd", "yogurt", "milk"],
+        optionalIngredients: ["oats", "peanut butter", "cinnamon", "ice cubes"],
+        steps: [
+          "Peel and slice the ripe bananas into a blender jar.",
+          "Add curd/yogurt, chilled milk, and a spoonful of oats or peanut butter.",
+          "Blend for 30 seconds until velvety smooth and serve immediately."
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. INITIALIZATION & STARTER INVENTORY
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      setQuickExpiry(1); // Default form expiry to Tomorrow
+      document.getElementById("itemExpiryInput").addEventListener("change", updateExpiryPreviewLabel);
+      renderAll();
+    });
+
+    function getDateOffsetISO(daysOffset) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + daysOffset);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function createStarterInventory(mode = "default") {
+      if (mode === "hostel") {
+        return [
+          { id: "it_1", name: "Milk", category: "Dairy & Eggs", qty: 500, unit: "ml", expiryDate: getDateOffsetISO(0), costInr: 34 },
+          { id: "it_2", name: "Bread", category: "Grains & Staples", qty: 6, unit: "slices", expiryDate: getDateOffsetISO(1), costInr: 45 },
+          { id: "it_3", name: "Bananas", category: "Veggies & Fruits", qty: 3, unit: "pcs", expiryDate: getDateOffsetISO(1), costInr: 30 },
+          { id: "it_4", name: "Eggs", category: "Dairy & Eggs", qty: 4, unit: "pcs", expiryDate: getDateOffsetISO(2), costInr: 36 },
+          { id: "it_5", name: "Leftover Rice", category: "Leftovers & Cooked", qty: 1, unit: "bowl", expiryDate: getDateOffsetISO(0), costInr: 50 },
+          { id: "it_6", name: "Curd / Yogurt", category: "Dairy & Eggs", qty: 200, unit: "g", expiryDate: getDateOffsetISO(3), costInr: 30 }
+        ];
+      }
+
+      if (mode === "family") {
+        return [
+          { id: "it_f1", name: "Fresh Paneer", category: "Dairy & Eggs", qty: 250, unit: "g", expiryDate: getDateOffsetISO(0), costInr: 110 },
+          { id: "it_f2", name: "Spinach (Palak)", category: "Veggies & Fruits", qty: 300, unit: "g", expiryDate: getDateOffsetISO(1), costInr: 40 },
+          { id: "it_f3", name: "Ripe Tomatoes", category: "Veggies & Fruits", qty: 500, unit: "g", expiryDate: getDateOffsetISO(2), costInr: 45 },
+          { id: "it_f4", name: "Curd / Yogurt", category: "Dairy & Eggs", qty: 400, unit: "g", expiryDate: getDateOffsetISO(1), costInr: 55 },
+          { id: "it_f5", name: "Leftover Rice", category: "Leftovers & Cooked", qty: 2, unit: "bowl", expiryDate: getDateOffsetISO(1), costInr: 70 },
+          { id: "it_f6", name: "Chicken Breast", category: "Proteins", qty: 400, unit: "g", expiryDate: getDateOffsetISO(2), costInr: 180 },
+          { id: "it_f7", name: "Whole Wheat Bread", category: "Grains & Staples", qty: 8, unit: "slices", expiryDate: getDateOffsetISO(4), costInr: 55 },
+          { id: "it_f8", name: "Milk", category: "Dairy & Eggs", qty: 1, unit: "L", expiryDate: getDateOffsetISO(5), costInr: 68 }
+        ];
+      }
+
+      // Default realistic starter inventory on first visit
+      return [
+        { id: "it_d1", name: "Fresh Paneer", category: "Dairy & Eggs", qty: 200, unit: "g", expiryDate: getDateOffsetISO(0), costInr: 95 },
+        { id: "it_d2", name: "Spinach", category: "Veggies & Fruits", qty: 250, unit: "g", expiryDate: getDateOffsetISO(1), costInr: 35 },
+        { id: "it_d3", name: "Curd / Yogurt", category: "Dairy & Eggs", qty: 400, unit: "g", expiryDate: getDateOffsetISO(1), costInr: 50 },
+        { id: "it_d4", name: "Bread", category: "Grains & Staples", qty: 6, unit: "slices", expiryDate: getDateOffsetISO(2), costInr: 45 },
+        { id: "it_d5", name: "Tomatoes", category: "Veggies & Fruits", qty: 400, unit: "g", expiryDate: getDateOffsetISO(2), costInr: 40 },
+        { id: "it_d6", name: "Leftover Rice", category: "Leftovers & Cooked", qty: 1, unit: "bowl", expiryDate: getDateOffsetISO(1), costInr: 60 },
+        { id: "it_d7", name: "Bananas", category: "Veggies & Fruits", qty: 4, unit: "pcs", expiryDate: getDateOffsetISO(3), costInr: 40 },
+        { id: "it_d8", name: "Milk", category: "Dairy & Eggs", qty: 1, unit: "L", expiryDate: getDateOffsetISO(5), costInr: 68 }
+      ];
+    }
+
+    function loadState() {
+      try {
+        const savedInv = localStorage.getItem(STORAGE_KEYS.inventory);
+        inventory = savedInv ? JSON.parse(savedInv) : createStarterInventory("default");
+
+        const savedStats = localStorage.getItem(STORAGE_KEYS.stats);
+        if (savedStats) impactStats = JSON.parse(savedStats);
+
+        const savedShop = localStorage.getItem(STORAGE_KEYS.shopping);
+        shoppingList = savedShop
+          ? JSON.parse(savedShop)
+          : [
+              { id: "sh_1", name: "Olive Oil", checked: false },
+              { id: "sh_2", name: "Cumin Seeds", checked: false }
+            ];
+
+        const savedCurr = localStorage.getItem(STORAGE_KEYS.currency);
+        if (savedCurr === "USD" || savedCurr === "INR") currency = savedCurr;
+      } catch {
+        inventory = createStarterInventory("default");
+      }
+      applyCurrencyButtons();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.inventory, JSON.stringify(inventory));
+        localStorage.setItem(STORAGE_KEYS.stats, JSON.stringify(impactStats));
+        localStorage.setItem(STORAGE_KEYS.shopping, JSON.stringify(shoppingList));
+        localStorage.setItem(STORAGE_KEYS.currency, currency);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function loadPreset(presetType) {
+      inventory = createStarterInventory(presetType);
+      document.getElementById("aiCustomRecipeContainer").classList.add("hidden");
+      saveState();
+      renderAll();
+      const label = presetType === "hostel" ? "Student Hostel Fridge" : "Family Kitchen";
+      showToast(`Loaded "${label}" starter inventory!`, "success");
+    }
+
+    // =========================================================================
+    // 3. CURRENCY & FORMATTING HELPERS
+    // =========================================================================
+    function setCurrency(newCurr) {
+      currency = newCurr;
+      applyCurrencyButtons();
+      saveState();
+      renderAll();
+    }
+
+    function applyCurrencyButtons() {
+      const inrBtn = document.getElementById("currInrBtn");
+      const usdBtn = document.getElementById("currUsdBtn");
+      const costLabel = document.getElementById("costInputLabel");
+
+      if (currency === "INR") {
+        inrBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-forest-700 text-white shadow-sm";
+        usdBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-stone-600 hover:text-stone-900";
+        if (costLabel) costLabel.textContent = "Cost (₹)";
+      } else {
+        usdBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-forest-700 text-white shadow-sm";
+        inrBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-stone-600 hover:text-stone-900";
+        if (costLabel) costLabel.textContent = "Cost ($)";
+      }
+    }
+
+    function formatMoney(amountInr) {
+      const val = Number(amountInr) || 0;
+      if (currency === "INR") {
+        return `₹${Math.round(val).toLocaleString("en-IN")}`;
+      }
+      const usd = val / INR_PER_USD;
+      return `$${usd.toFixed(2)}`;
+    }
+
+    function estimateWeightKg(qty, unit) {
+      const q = Number(qty) || 1;
+      switch (unit) {
+        case "kg":
+        case "L":
+          return q;
+        case "g":
+        case "ml":
+          return q / 1000;
+        case "bowl":
+          return q * 0.3;
+        case "pcs":
+          return q * 0.12;
+        case "slices":
+          return q * 0.035;
+        default:
+          return q * 0.2;
+      }
+    }
+
+    function getDaysUntilExpiry(expiryDateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const parts = expiryDateStr.split("-").map(Number);
+      const target = new Date(parts[0], parts[1] - 1, parts[2]);
+      target.setHours(0, 0, 0, 0);
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    // =========================================================================
+    // 4. QUICK ADD & INVENTORY ACTIONS
+    // =========================================================================
+    function setQuickExpiry(days) {
+      const input = document.getElementById("itemExpiryInput");
+      input.value = getDateOffsetISO(days);
+      updateExpiryPreviewLabel();
+    }
+
+    function updateExpiryPreviewLabel() {
+      const val = document.getElementById("itemExpiryInput").value;
+      const label = document.getElementById("expiryPreviewLabel");
+      if (!val) {
+        label.textContent = "";
+        return;
+      }
+      const diff = getDaysUntilExpiry(val);
+      if (diff < 0) {
+        label.textContent = `Expired ${Math.abs(diff)}d ago`;
+        label.className = "text-[11px] font-bold text-rose-600";
+      } else if (diff === 0) {
+        label.textContent = "Expires Today";
+        label.className = "text-[11px] font-bold text-rose-600";
+      } else if (diff === 1) {
+        label.textContent = "Tomorrow";
+        label.className = "text-[11px] font-bold text-terracotta-600";
+      } else if (diff <= 3) {
+        label.textContent = `In ${diff} days`;
+        label.className = "text-[11px] font-bold text-amber-700";
+      } else {
+        label.textContent = `In ${diff} days`;
+        label.className = "text-[11px] font-bold text-forest-700";
+      }
+    }
+
+    function handleAddItem(e) {
+      e.preventDefault();
+      const name = document.getElementById("itemNameInput").value.trim();
+      const category = document.getElementById("itemCategoryInput").value;
+      const qty = parseFloat(document.getElementById("itemQtyInput").value) || 1;
+      const unit = document.getElementById("itemUnitInput").value;
+      const expiryDate = document.getElementById("itemExpiryInput").value;
+      const rawCost = parseFloat(document.getElementById("itemCostInput").value) || 0;
+
+      if (!name || !expiryDate) return;
+
+      const costInr = currency === "INR" ? rawCost : rawCost * INR_PER_USD;
+
+      inventory.push({
+        id: "it_" + Date.now(),
+        name,
+        category,
+        qty,
+        unit,
+        expiryDate,
+        costInr
+      });
+
+      document.getElementById("itemNameInput").value = "";
+      saveState();
+      renderAll();
+      checkDuplicateWhileTyping();
+      showToast(`Added "${name}" to Expiry Radar`, "success");
+    }
+
+    function markItemUsed(id) {
+      const idx = inventory.findIndex((item) => item.id === id);
+      if (idx === -1) return;
+      const [item] = inventory.splice(idx, 1);
+
+      const rescuedKg = estimateWeightKg(item.qty, item.unit);
+      impactStats.savedInr += Number(item.costInr) || 0;
+      impactStats.wasteKg = Number((impactStats.wasteKg + rescuedKg).toFixed(2));
+
+      saveState();
+      renderAll();
+      checkDuplicateWhileTyping();
+      showToast(`Rescued ${item.name}! +${formatMoney(item.costInr)} saved (${rescuedKg.toFixed(2)} kg)`, "success");
+    }
+
+    function extendItemExpiry(id, extraDays = 2) {
+      const item = inventory.find((i) => i.id === id);
+      if (!item) return;
+      const currentDiff = getDaysUntilExpiry(item.expiryDate);
+      const baseDays = Math.max(0, currentDiff);
+      item.expiryDate = getDateOffsetISO(baseDays + extraDays);
+
+      saveState();
+      renderAll();
+      showToast(`Extended "${item.name}" by +${extraDays} days`, "info");
+    }
+
+    function deleteItem(id) {
+      const idx = inventory.findIndex((i) => i.id === id);
+      if (idx === -1) return;
+      const [removed] = inventory.splice(idx, 1);
+      saveState();
+      renderAll();
+      checkDuplicateWhileTyping();
+      showToast(`Removed "${removed.name}" from pantry`, "info");
+    }
+
+    // =========================================================================
+    // 5. RENDER DASHBOARD KPIs & EXPIRY RADAR
+    // =========================================================================
+    function renderDashboardKPIs() {
+      const total = inventory.length;
+      let expiringCount = 0;
+      let atRiskInr = 0;
+
+      for (const item of inventory) {
+        const days = getDaysUntilExpiry(item.expiryDate);
+        if (days <= 3) {
+          expiringCount++;
+          atRiskInr += Number(item.costInr) || 0;
+        }
+      }
+
+      document.getElementById("kpiTotalItems").textContent = total;
+      document.getElementById("kpiExpiringSoon").textContent = expiringCount;
+      document.getElementById("kpiAtRiskValue").textContent = expiringCount > 0 ? `(${formatMoney(atRiskInr)} at risk)` : "all fresh!";
+      document.getElementById("kpiSavedMoney").textContent = formatMoney(impactStats.savedInr);
+      document.getElementById("kpiWasteKg").textContent = `${impactStats.wasteKg.toFixed(2)} kg`;
+    }
+
+    function setInventoryFilter(filterVal) {
+      currentFilter = filterVal;
+      const map = {
+        all: "filterAllBtn",
+        urgent: "filterUrgentBtn",
+        "Dairy & Eggs": "filterDairyBtn",
+        "Veggies & Fruits": "filterVeggiesBtn",
+        "Leftovers & Cooked": "filterLeftoversBtn",
+        "Grains & Staples": "filterGrainsBtn",
+        Proteins: "filterProteinsBtn"
+      };
+
+      Object.entries(map).forEach(([key, btnId]) => {
+        const el = document.getElementById(btnId);
+        if (!el) return;
+        if (key === filterVal) {
+          el.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-forest-700 text-white shrink-0 transition-colors";
+        } else if (key === "urgent") {
+          el.className = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 text-terracotta-600 hover:bg-cream-200 shrink-0 transition-colors";
+        } else {
+          el.className = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream-100 text-stone-700 hover:bg-cream-200 shrink-0 transition-colors";
+        }
+      });
+
+      renderInventory();
+    }
+
+    function renderInventory() {
+      const grid = document.getElementById("inventoryGrid");
+      const query = (document.getElementById("inventorySearchInput").value || "").trim().toLowerCase();
+
+      const sorted = [...inventory].sort((a, b) => getDaysUntilExpiry(a.expiryDate) - getDaysUntilExpiry(b.expiryDate));
+
+      const filtered = sorted.filter((item) => {
+        const days = getDaysUntilExpiry(item.expiryDate);
+        if (currentFilter === "urgent" && days > 3) return false;
+        if (currentFilter !== "all" && currentFilter !== "urgent" && item.category !== currentFilter) return false;
+        if (query && !item.name.toLowerCase().includes(query) && !item.category.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full p-8 rounded-2xl bg-cream-50 border border-stone-200/80 text-center">
+            <p class="font-editorial text-base font-bold text-stone-800">No items match this view</p>
+            <p class="text-xs text-stone-500 mt-1">Add ingredients on the left or switch filter tabs above.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => {
+        const days = getDaysUntilExpiry(item.expiryDate);
+        let badgeText = "";
+        let badgeClass = "";
+        let barColor = "";
+        let barWidth = "100%";
+        let cardBorder = "border-stone-200/90";
+
+        if (days < 0) {
+          badgeText = `Expired ${Math.abs(days)}d ago`;
+          badgeClass = "bg-rose-100 text-rose-800 border-rose-200";
+          barColor = "bg-rose-600 pulse-critical";
+          barWidth = "100%";
+          cardBorder = "border-rose-300 bg-rose-50/25";
+        } else if (days <= 1) {
+          badgeText = days === 0 ? "Expires Today!" : "Expires Tomorrow";
+          badgeClass = "bg-rose-100 text-rose-800 border-rose-200";
+          barColor = "bg-rose-500 pulse-critical";
+          barWidth = days === 0 ? "95%" : "82%";
+          cardBorder = "border-rose-200/90 bg-rose-50/15";
+        } else if (days <= 3) {
+          badgeText = `${days} days left`;
+          badgeClass = "bg-amber-100 text-amber-900 border-amber-200";
+          barColor = "bg-amber-500";
+          barWidth = days === 2 ? "62%" : "48%";
+          cardBorder = "border-amber-200/80";
+        } else {
+          badgeText = `${days} days left`;
+          badgeClass = "bg-emerald-50 text-forest-800 border-emerald-200/80";
+          barColor = "bg-emerald-600";
+          barWidth = `${Math.max(15, Math.min(35, 100 - days * 8))}%`;
+        }
+
+        return `
+          <article class="rounded-2xl border ${cardBorder} bg-cream-50/40 p-4 flex flex-col justify-between gap-3 transition-all hover:shadow-xs">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-semibold text-stone-500">${escapeHtml(item.category)}</span>
+                  <h3 class="text-base font-bold text-stone-900 leading-snug">${escapeHtml(item.name)}</h3>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass} shrink-0">
+                  ${badgeText}
+                </span>
+              </div>
+
+              <div class="mt-2 flex items-center justify-between text-xs text-stone-600">
+                <span>Qty: <strong>${item.qty} ${escapeHtml(item.unit)}</strong></span>
+                <span>Value: <strong>${formatMoney(item.costInr)}</strong></span>
+              </div>
+
+              <!-- Freshness / Urgency Bar -->
+              <div class="mt-2.5 w-full h-1.5 rounded-full bg-stone-200/80 overflow-hidden">
+                <div class="h-full rounded-full ${barColor} transition-all duration-500" style="width: ${barWidth}"></div>
+              </div>
+            </div>
+
+            <!-- Quick Action Buttons -->
+            <div class="pt-2.5 border-t border-stone-200/70 flex items-center gap-1.5">
+              <button onclick="markItemUsed('${item.id}')"
+                class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold bg-forest-700 hover:bg-forest-800 text-white transition-colors">
+                ✓ Mark Used (+Saved)
+              </button>
+              <button onclick="extendItemExpiry('${item.id}', 2)" title="Extend expiry by 2 days"
+                class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-cream-100 hover:bg-cream-200 text-stone-700 border border-stone-200/80 transition-colors">
+                +2d
+              </button>
+              <button onclick="deleteItem('${item.id}')" aria-label="Delete ${escapeHtml(item.name)}"
+                class="p-1.5 rounded-xl text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 6. ZERO-WASTE RECIPE MATCHER + AI CHEF RESCUE (GEMINI API)
+    // =========================================================================
+    function matchRecipesToInventory() {
+      const urgentItems = inventory.filter((i) => getDaysUntilExpiry(i.expiryDate) <= 3);
+      const totalUrgentCount = Math.max(1, urgentItems.length);
+
+      return BUILTIN_RECIPES.map((recipe) => {
+        const matchedItems = [];
+        const matchedUrgentItems = [];
+        const missingCore = [];
+
+        for (const core of recipe.coreIngredients) {
+          const found = inventory.find((inv) => {
+            const invName = inv.name.toLowerCase();
+            return invName.includes(core) || core.includes(invName.split("/")[0].trim());
+          });
+
+          if (found) {
+            if (!matchedItems.some((m) => m.id === found.id)) {
+              matchedItems.push(found);
+              if (getDaysUntilExpiry(found.expiryDate) <= 3) {
+                matchedUrgentItems.push(found);
+              }
+            }
+          } else {
+            missingCore.push(core);
+          }
+        }
+
+        const rescuePercent = urgentItems.length > 0
+          ? Math.min(100, Math.round((matchedUrgentItems.length / totalUrgentCount) * 100))
+          : Math.round((matchedItems.length / Math.max(1, recipe.coreIngredients.length)) * 100);
+
+        const priorityScore = matchedUrgentItems.length * 10 + matchedItems.length * 3;
+
+        return {
+          ...recipe,
+          matchedItems,
+          matchedUrgentItems,
+          missingStaples: [...missingCore.slice(0, 2), ...recipe.optionalIngredients.slice(0, 2)],
+          rescuePercent,
+          priorityScore
+        };
+      })
+        .filter((r) => r.matchedItems.length > 0)
+        .sort((a, b) => b.priorityScore - a.priorityScore);
+    }
+
+    function renderRecipes() {
+      const grid = document.getElementById("recipesGrid");
+      const ranked = matchRecipesToInventory();
+
+      if (ranked.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full p-6 rounded-2xl bg-cream-50 border border-stone-200 text-center">
+            <p class="font-editorial text-base font-bold text-stone-800">Add a few ingredients to unlock rescue recipes</p>
+            <p class="text-xs text-stone-500 mt-1">Or click <strong>AI Chef Rescue</strong> above to generate a custom recipe for whatever is in your fridge.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = ranked.map((rec) => {
+        const urgentNames = rec.matchedUrgentItems.map((i) => i.name);
+        const allMatchedNames = rec.matchedItems.map((i) => i.name);
+
+        return `
+          <article class="rounded-2xl border border-stone-200/90 bg-cream-50/50 p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-forest-700/40 transition-all">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-900/10 text-forest-800">
+                  Rescues ${rec.rescuePercent}% of expiring stock
+                </span>
+                <span class="text-xs font-semibold text-stone-500">${escapeHtml(rec.prepTime)}</span>
+              </div>
+
+              <h3 class="font-editorial text-base sm:text-lg font-bold text-stone-900 leading-snug">${escapeHtml(rec.title)}</h3>
+              <p class="text-xs text-stone-600 mt-1.5 leading-relaxed line-clamp-2">${escapeHtml(rec.description)}</p>
+
+              <!-- Matched Ingredients Pills -->
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                ${allMatchedNames.map((name) => {
+                  const isUrgent = urgentNames.includes(name);
+                  return `
+                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold ${isUrgent ? "bg-terracotta-500/15 text-terracotta-600 border border-terracotta-500/25" : "bg-emerald-50 text-forest-800 border border-emerald-200"}">
+                      ${isUrgent ? "🔥 " : "✓ "}${escapeHtml(name)}
+                    </span>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-stone-200/70 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-stone-500 truncate">
+                Staples: ${escapeHtml(rec.missingStaples.slice(0, 2).join(", "))}
+              </span>
+              <button onclick="openRecipeModalById('${rec.id}')"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-forest-700 hover:bg-forest-800 text-white transition-colors shrink-0">
+                Cook & Rescue →
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openRecipeModalById(id) {
+      const ranked = matchRecipesToInventory();
+      const found = ranked.find((r) => r.id === id);
+      if (!found) return;
+      openRecipeModal(found);
+    }
+
+    function openRecipeModal(recipeObj) {
+      activeModalRecipe = recipeObj;
+      document.getElementById("modalRecipeTitle").textContent = recipeObj.title;
+      document.getElementById("modalRescueBadge").textContent = `Rescues ${recipeObj.matchedItems.length} Pantry Item${recipeObj.matchedItems.length === 1 ? "" : "s"}`;
+      document.getElementById("modalPrepBadge").textContent = recipeObj.prepTime || "15 mins";
+      document.getElementById("modalRecipeDesc").textContent = recipeObj.description;
+
+      document.getElementById("modalMatchedList").innerHTML = recipeObj.matchedItems.length > 0
+        ? recipeObj.matchedItems.map((i) => `<li>• <strong>${escapeHtml(i.name)}</strong> (${i.qty} ${escapeHtml(i.unit)})</li>`).join("")
+        : `<li>• Uses your available pantry items</li>`;
+
+      document.getElementById("modalMissingList").innerHTML = (recipeObj.missingStaples || []).map((s) => `<li>• ${escapeHtml(s)}</li>`).join("");
+
+      document.getElementById("modalStepsList").innerHTML = (recipeObj.steps || []).map((st) => `<li>${escapeHtml(st)}</li>`).join("");
+
+      const cookBtn = document.getElementById("modalCookNowBtn");
+      cookBtn.disabled = recipeObj.matchedItems.length === 0;
+      cookBtn.classList.toggle("opacity-50", recipeObj.matchedItems.length === 0);
+
+      const modal = document.getElementById("recipeModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeRecipeModal() {
+      const modal = document.getElementById("recipeModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function cookCurrentModalRecipe() {
+      if (!activeModalRecipe || !activeModalRecipe.matchedItems.length) return;
+      let totalSaved = 0;
+      let totalKg = 0;
+      const count = activeModalRecipe.matchedItems.length;
+
+      for (const matched of activeModalRecipe.matchedItems) {
+        const idx = inventory.findIndex((i) => i.id === matched.id);
+        if (idx !== -1) {
+          const [removed] = inventory.splice(idx, 1);
+          totalSaved += Number(removed.costInr) || 0;
+          totalKg += estimateWeightKg(removed.qty, removed.unit);
+        }
+      }
+
+      impactStats.savedInr += totalSaved;
+      impactStats.wasteKg = Number((impactStats.wasteKg + totalKg).toFixed(2));
+
+      saveState();
+      closeRecipeModal();
+      renderAll();
+      showToast(`Cooked "${activeModalRecipe.title}"! Rescued ${count} items (+${formatMoney(totalSaved)})`, "success");
+    }
+
+    async function generateAiChefRecipe() {
+      if (inventory.length === 0) {
+        showToast("Add at least one item to your fridge first!", "warning");
+        return;
+      }
+
+      const btn = document.getElementById("aiChefBtn");
+      const icon = document.getElementById("aiChefIcon");
+      const spinner = document.getElementById("aiChefSpinner");
+      const btnText = document.getElementById("aiChefBtnText");
+
+      btn.disabled = true;
+      btn.classList.add("opacity-80", "cursor-wait");
+      icon.classList.add("hidden");
+      spinner.classList.remove("hidden");
+      btnText.textContent = "Inventing Rescue Dish...";
+
+      const sorted = [...inventory].sort((a, b) => getDaysUntilExpiry(a.expiryDate) - getDaysUntilExpiry(b.expiryDate));
+      const urgentSlice = sorted.slice(0, 6);
+      const ingredientSummary = urgentSlice
+        .map((i) => `${i.name} (${i.qty} ${i.unit}, expires in ${getDaysUntilExpiry(i.expiryDate)} days)`)
+        .join("; ");
+
+      let recipeData = null;
+
+      try {
+        const apiKey = window.__GEMINI_API_KEY__ || "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [{
+            parts: [{
+              text: `Invent a delicious, practical, zero-waste home-cooked recipe that rescues these expiring ingredients: ${ingredientSummary}. Keep prep under 25 minutes and use common kitchen spices/staples.`
+            }]
+          }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                title: { type: "STRING" },
+                prepTime: { type: "STRING" },
+                description: { type: "STRING" },
+                usedIngredientNames: { type: "ARRAY", items: { type: "STRING" } },
+                pantryStaples: { type: "ARRAY", items: { type: "STRING" } },
+                steps: { type: "ARRAY", items: { type: "STRING" } }
+              },
+              required: ["title", "prepTime", "description", "usedIngredientNames", "pantryStaples", "steps"]
+            }
+          }
+        };
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const res = await fetch(apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (rawText) {
+              recipeData = JSON.parse(rawText);
+              break;
+            }
+          } catch {
+            if (attempt < 2) await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt)));
+          }
+        }
+      } catch {
+        // Fallback handled below
+      }
+
+      // Smart local creative synthesis fallback if offline or API key absent
+      if (!recipeData) {
+        const topNames = urgentSlice.slice(0, 3).map((i) => i.name);
+        recipeData = {
+          title: `Chef's Zero-Waste ${topNames.join(" & ")} Skillet Bowl`,
+          prepTime: "16 mins",
+          description: `A custom-crafted rescue bowl combining ${topNames.join(", ")} with toasted aromatics so nothing in your fridge goes to waste.`,
+          usedIngredientNames: topNames,
+          pantryStaples: ["garlic", "cumin or Italian herbs", "olive oil / ghee", "salt & black pepper"],
+          steps: [
+            `Prep and chop ${topNames.join(", ")} into bite-sized pieces.`,
+            "Warm 1 tbsp oil or ghee in a wide skillet with minced garlic and your favorite spices.",
+            `Toss in ${topNames[0]} first for 3–4 minutes, then fold in ${topNames.slice(1).join(" and ")} until tender and fragrant.`,
+            "Season generously with salt, pepper, and a squeeze of lemon; serve warm immediately."
+          ]
+        };
+      }
+
+      // Map used names back to actual inventory objects
+      const matchedObjects = urgentSlice.filter((inv) =>
+        (recipeData.usedIngredientNames || []).some((u) =>
+          inv.name.toLowerCase().includes(u.toLowerCase()) || u.toLowerCase().includes(inv.name.toLowerCase())
+        )
+      );
+      const finalMatched = matchedObjects.length > 0 ? matchedObjects : urgentSlice.slice(0, 3);
+
+      const customRecipe = {
+        id: "ai_custom_" + Date.now(),
+        title: recipeData.title,
+        prepTime: recipeData.prepTime || "18 mins",
+        description: recipeData.description,
+        matchedItems: finalMatched,
+        missingStaples: recipeData.pantryStaples || ["oil", "salt & pepper"],
+        steps: recipeData.steps || []
+      };
+
+      renderAiSpotlightCard(customRecipe);
+
+      btn.disabled = false;
+      btn.classList.remove("opacity-80", "cursor-wait");
+      icon.classList.remove("hidden");
+      spinner.classList.add("hidden");
+      btnText.textContent = "AI Chef Rescue";
+    }
+
+    function renderAiSpotlightCard(recipe) {
+      const container = document.getElementById("aiCustomRecipeContainer");
+      container.classList.remove("hidden");
+      window.__latestAiRecipe = recipe;
+
+      container.innerHTML = `
+        <div class="rounded-2xl border-2 border-forest-700/35 bg-gradient-to-br from-emerald-50/90 to-cream-100 p-4 sm:p-5 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-forest-700 text-white inline-flex items-center gap-1">
+              ★ AI Chef Custom Rescue · ${escapeHtml(recipe.prepTime)}
+            </span>
+            <button onclick="document.getElementById('aiCustomRecipeContainer').classList.add('hidden')" class="text-xs font-semibold text-stone-500 hover:text-stone-800">
+              Dismiss
+            </button>
+          </div>
+          <h3 class="font-editorial text-lg sm:text-xl font-bold text-forest-900">${escapeHtml(recipe.title)}</h3>
+          <p class="text-xs sm:text-sm text-stone-700 leading-relaxed">${escapeHtml(recipe.description)}</p>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${recipe.matchedItems.map((i) => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-white text-forest-800 border border-emerald-200">🔥 ${escapeHtml(i.name)}</span>`).join("")}
+            </div>
+            <button onclick="openRecipeModal(window.__latestAiRecipe)"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-forest-700 hover:bg-forest-800 text-white shadow-xs transition-colors">
+              View Steps & Cook →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. SMART SHOPPING LIST & IMPULSE-BUY BLOCKER
+    // =========================================================================
+    function findExistingInventoryMatch(queryName) {
+      const q = queryName.trim().toLowerCase();
+      if (q.length < 2) return null;
+      return inventory.find((item) => {
+        const inv = item.name.toLowerCase();
+        return inv.includes(q) || q.includes(inv.split("/")[0].trim());
+      });
+    }
+
+    function checkDuplicateWhileTyping() {
+      const val = document.getElementById("shoppingInput").value;
+      const box = document.getElementById("duplicateWarningBox");
+      const textEl = document.getElementById("duplicateWarningText");
+
+      const match = findExistingInventoryMatch(val);
+      if (match) {
+        const days = getDaysUntilExpiry(match.expiryDate);
+        const timing = days <= 0 ? "expiring today" : days === 1 ? "expiring tomorrow" : `expiring in ${days} days`;
+        textEl.innerHTML = `<strong>Impulse-Buy Alert:</strong> You already have <strong>${escapeHtml(match.name)}</strong> (${match.qty} ${escapeHtml(match.unit)}, ${timing}) in your fridge/pantry!`;
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    function handleAddShoppingItem(e) {
+      e.preventDefault();
+      const input = document.getElementById("shoppingInput");
+      const name = input.value.trim();
+      if (!name) return;
+
+      const match = findExistingInventoryMatch(name);
+      if (match) {
+        showToast(`Heads up: You already have "${match.name}" in stock—added anyway.`, "warning");
+      }
+
+      shoppingList.unshift({
+        id: "sh_" + Date.now(),
+        name,
+        checked: false,
+        inStockNote: match ? `${match.qty} ${match.unit} in fridge` : null
+      });
+
+      input.value = "";
+      document.getElementById("duplicateWarningBox").classList.add("hidden");
+      saveState();
+      renderShoppingList();
+    }
+
+    function toggleShoppingItem(id) {
+      const item = shoppingList.find((s) => s.id === id);
+      if (!item) return;
+      item.checked = !item.checked;
+      saveState();
+      renderShoppingList();
+    }
+
+    function removeShoppingItem(id) {
+      shoppingList = shoppingList.filter((s) => s.id !== id);
+      saveState();
+      renderShoppingList();
+    }
+
+    function renderShoppingList() {
+      const list = document.getElementById("shoppingListContainer");
+      document.getElementById("shoppingCountBadge").textContent = shoppingList.length;
+
+      if (shoppingList.length === 0) {
+        list.innerHTML = `<li class="text-xs text-stone-400 text-center py-4">Your shopping list is empty.</li>`;
+        return;
+      }
+
+      list.innerHTML = shoppingList.map((item) => {
+        const liveMatch = findExistingInventoryMatch(item.name);
+        return `
+          <li class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream-50 border border-stone-200/80">
+            <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" ${item.checked ? "checked" : ""} onchange="toggleShoppingItem('${item.id}')"
+                class="w-4 h-4 rounded accent-forest-700 cursor-pointer shrink-0" />
+              <div class="truncate">
+                <span class="text-xs sm:text-sm font-medium ${item.checked ? "line-through text-stone-400" : "text-stone-800"}">
+                  ${escapeHtml(item.name)}
+                </span>
+                ${liveMatch ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">Already own (${liveMatch.qty}${escapeHtml(liveMatch.unit)})</span>` : ""}
+              </div>
+            </label>
+            <button onclick="removeShoppingItem('${item.id}')" aria-label="Remove item"
+              class="p-1 rounded-lg text-stone-400 hover:text-rose-600 transition-colors shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </li>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 8. MASTER RENDER & TOAST NOTIFICATIONS
+    // =========================================================================
+    function renderAll() {
+      renderDashboardKPIs();
+      renderInventory();
+      renderRecipes();
+      renderShoppingList();
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+
+      const styles = {
+        success: "bg-forest-800 text-white border border-emerald-700",
+        warning: "bg-terracotta-600 text-white border border-terracotta-500",
+        info: "bg-stone-900 text-white border border-stone-700"
+      };
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
